@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geografia — Climogramas Interativos (3 perguntas)</title>
+<style>
+  :root{--bg:#f3f4f6;--card:#fff;--ink:#0f172a;--muted:#475569;--accent:#2563eb;--accent2:#16a34a}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:40px auto;padding:16px}
+  .center{text-align:center}
+  h1{font-size:32px;margin:0 0 6px}
+  .sub{color:#334155;margin:0 0 24px}
+  .btn{appearance:none;border:0;border-radius:12px;cursor:pointer;font-weight:700}
+  .btn.primary{background:var(--accent);color:#fff;padding:14px 26px}
+  .btn.ghost{background:#e5e7eb;color:#111827;padding:10px 18px}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 20px 40px rgba(0,0,0,.08);padding:24px}
+  .row{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:900px){.row{grid-template-columns:1.1fr .9fr}}
+  .hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding-bottom:14px;margin-bottom:18px}
+  .muted{color:var(--muted)}
+  .timer{background:#e5e7eb;color:#111827;border-radius:10px;padding:10px 16px;font:700 24px/1 monospace}
+  .bar{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:10px 0 22px}
+  .bar>i{display:block;height:100%;width:100%;background:var(--accent);transition:width 1s linear}
+
+  .col-ask{background:#eef2ff;border-left:6px solid #3b82f6;border-radius:14px;padding:18px 18px 10px;display:flex;flex-direction:column;min-height:420px}
+  .col-ask h3{margin:0 0 10px;color:#1e40af}
+  #question-text{text-align:justify;hyphens:auto;flex:1 1 auto;font-size:24px}
+  .panel-footer{position:sticky;bottom:0;background:#eef2ff;border-top:1px solid #c7d2fe;padding:10px 6px 6px;margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .font-range{width:160px}
+
+  figure.img{margin:0;background:#fff;border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.06);padding:10px}
+  .img .img-wrap{min-height:220px}
+  .img img{width:100%;height:auto;display:block}
+  .caption{font-size:.9rem;color:#475569;margin-top:6px}
+
+  .support{background:#ecfdf5;border-left:6px solid #10b981;border-radius:14px;padding:18px}
+  .support h3{margin:0 0 8px;color:#065f46}
+  .controls{display:flex;gap:10px;justify-content:center;border-top:1px solid #e5e7eb;margin-top:14px;padding-top:14px}
+  #toast{position:fixed;right:12px;bottom:12px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:.9rem;box-shadow:0 10px 20px rgba(0,0,0,.25);display:none;max-width:360px}
+
+  select, input[type="range"]{accent-color:#2563eb}
+</style>
+</head>
+<body>
+<!-- CAPA -->
+<div id="start" class="wrap center">
+  <h1>Geografia — Climogramas Interativos</h1>
+  <p class="sub">3 perguntas • roda offline (usa TTS do navegador) • imagens automáticas com opção de substituição (p1.png, p2.png, p3.png)</p>
+  <div class="card" style="display:inline-block;padding:18px 20px;margin-bottom:14px">
+    <div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap">
+      <label for="startVoice" class="muted">Selecione a voz do narrador:</label>
+      <select id="startVoice" title="Voz do narrador" style="min-width:280px"></select>
+      <button id="testVoice" class="btn ghost" title="Ouça uma prévia">Testar Voz</button>
+    </div>
+  </div>
+  <div style="margin-bottom:8px"></div>
+  <button id="startBtn" class="btn primary">Iniciar Atividade</button>
+  <p class="sub" style="margin-top:10px">Dica: para trocar qualquer ilustração, salve <strong>p1.png</strong>, <strong>p2.png</strong> ou <strong>p3.png</strong> na mesma pasta do HTML (ou em <code>img/</code>). O arquivo externo substitui o desenho automático.</p>
+</div>
+
+<!-- JOGO -->
+<div id="game" class="wrap card" style="display:none">
+  <div class="hdr">
+    <h2 id="title" style="margin:0;font-size:22px">—</h2>
+    <div style="display:flex;gap:12px;align-items:center">
+      <span id="voiceLabel" class="muted" title="Voz definida na capa">Voz: —</span>
+      <div id="timer" class="timer">00:00</div>
+    </div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+
+  <!-- Pergunta -->
+  <div id="ask" class="row" style="display:none">
+    <div class="col-ask">
+      <h3>Copie a pergunta em seu caderno:</h3>
+      <div id="question-text"></div>
+      <div class="panel-footer">
+        <div>
+          <label for="qFont" style="font-size:.85rem;color:#1e40af">Tamanho</label>
+          <input id="qFont" class="font-range" type="range" min="18" max="40" value="24">
+        </div>
+        <button id="speakQ" class="btn primary" style="padding:10px 14px">Ouvir Pergunta</button>
+      </div>
+    </div>
+    <figure class="img">
+      <div id="qImg" class="img-wrap"></div>
+      <figcaption id="qCap" class="caption"></figcaption>
+    </figure>
+  </div>
+
+  <!-- Apoio -->
+  <div id="support" class="support" style="display:none">
+    <div style="display:flex;gap:14px;align-items:flex-start;justify-content:space-between">
+      <div style="flex:1">
+        <h3>Use o texto abaixo para responder:</h3>
+        <div id="support-text" style="font-size:20px"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <div>
+          <label for="sFont" style="font-size:.85rem;color:#065f46">Tamanho</label>
+          <input id="sFont" class="font-range" type="range" min="18" max="36" value="20">
+        </div>
+        <button id="speakS" class="btn" style="background:#10b981;color:#fff;padding:10px 14px">Ouvir Texto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prev" class="btn ghost">Anterior</button>
+    <button id="pause" class="btn" style="background:#f59e0b;color:#111827;padding:12px 22px">Pausar</button>
+    <button id="next" class="btn ghost">Próximo</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ========= PERGUNTAS / APOIO / IMAGENS ========= */
+const activities = [
+  {
+    // P1 — Estação seca x chuvosa
+    question: '— Como identificar a estação seca e a chuvosa em um climograma?',
+    support: 'Imagine que o clima é como uma partida de futebol. Nos meses chuvosos, o campo fica pesado, cheio de poças, e o jogo se arrasta com muita emoção (barras azuis altas). Já nos meses secos, a bola rola rápido, mas o calor castiga os jogadores (barras baixas, linha vermelha mais estável). Assim como no campeonato, cada fase tem sua característica: uma mais intensa, outra mais tranquila. O desafio é perceber esse “ritmo da temporada” no climograma.',
+    inlineSVG: `
+    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" aria-label="Climograma — seca x chuvosa">
+      <style>
+        .t{font:700 26px Inter,Arial;fill:#0f172a}
+        .s{font:400 14px Inter,Arial;fill:#334155}
+        .axis{stroke:#94a3b8;stroke-width:2}
+        .bar{fill:#3b82f6}
+        .temp{fill:none;stroke:#ef4444;stroke-width:4}
+        .tag{font:600 16px Inter,Arial;fill:#0f172a}
+      </style>
+      <rect width="1200" height="700" fill="#ffffff"/>
+      <text x="40" y="54" class="t">Climograma — Estações Secas e Chuvosas</text>
+      <text x="40" y="78" class="s">Barras azuis = precipitação • Linha vermelha = temperatura</text>
+      <g transform="translate(80,110)">
+        <line x1="0" y1="520" x2="1020" y2="520" class="axis"/>
+        <line x1="0" y1="40" x2="0" y2="520" class="axis"/>
+        <!-- Meses -->
+        ${(() => {
+          const meses = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+          return meses.map((m,i)=>`<text x="${40+i*80}" y="548" class="s">${m}</text>`).join('');
+        })()}
+        <!-- Barras (mm) — chuvosa no verão hipotético -->
+        ${(() => {
+          const vals = [60,70,90,120,180,210,220,190,140,90,70,60];
+          return vals.map((v,i)=>{
+            const h = v*2/ (2); // escala simples
+            const x = 30 + i*80;
+            const y = 520 - h;
+            return `<rect class="bar" x="${x}" y="${y}" width="24" height="${h}" rx="4"/>`;
+          }).join('');
+        })()}
+        <!-- Temperatura (°C) -->
+        ${(() => {
+          const t = [22,22,23,24,25,26,27,27,26,25,24,23];
+          const pts = t.map((v,i)=>`${42+i*80},${520 - (v-15)*20}`); // base 15°C
+          return `<polyline class="temp" points="${pts.join(' ')}"/>`;
+        })()}
+        <!-- Etiquetas -->
+        <text x="120" y="120" class="tag">Estação chuvosa</text>
+        <text x="700" y="200" class="tag">Estação seca</text>
+        <path d="M120,126 h140" stroke="#3b82f6" stroke-width="8"/>
+        <path d="M700,206 h120" stroke="#3b82f6" stroke-dasharray="6 6" stroke-width="6"/>
+      </g>
+    </svg>` ,
+    caption: 'Identifique pelos picos de barras (chuva) e pelo comportamento da linha de temperatura.'
+  },
+  {
+    // P2 — Amplitude térmica
+    question: '— O que a amplitude térmica de um climograma revela sobre o clima de uma região?',
+    support: 'Pense em uma montanha-russa: se a linha vermelha sobe e desce muito, significa um passeio radical (grande amplitude térmica, climas de maior contraste, como os continentais). Se a linha é quase plana, é um brinquedo leve (baixa amplitude, como no litoral brasileiro). Esse “traçado da montanha-russa climática” mostra como as pessoas se adaptam, seja com casas aquecidas, roupas leves ou hábitos de sono diferentes.',
+    inlineSVG: `
+    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" aria-label="Amplitude térmica — comparativo">
+      <style>
+        .t{font:700 26px Inter,Arial;fill:#0f172a}
+        .s{font:400 14px Inter,Arial;fill:#334155}
+        .panel{fill:#f8fafc;stroke:#e2e8f0;rx:18}
+        .temp{fill:none;stroke:#ef4444;stroke-width:4}
+        .axis{stroke:#cbd5e1;stroke-width:2}
+        .tag{font:600 16px Inter,Arial;fill:#0f172a}
+      </style>
+      <rect width="1200" height="700" fill="#fff"/>
+      <text x="40" y="54" class="t">Amplitude Térmica — Grande × Baixa</text>
+      <text x="40" y="78" class="s">Quanto maior a variação da linha vermelha ao longo do ano, maior o contraste de temperaturas.</text>
+      <g transform="translate(60,110)">
+        <rect x="0" y="0" width="520" height="520" class="panel"/>
+        <text x="20" y="34" class="tag">Grande amplitude (clima continental)</text>
+        <g transform="translate(20,60)">
+          <line x1="0" y1="420" x2="460" y2="420" class="axis"/>
+          ${(() => {
+            const t = [ -5,0,5,12,18,25,28,27,20,12,5,0 ]; // sobe muito
+            const pts = t.map((v,i)=>`${10+i*38},${420 - (v+10)*8}`); // base -10 a 30
+            return `<polyline class="temp" points="${pts.join(' ')}"/>`;
+          })()}
+        </g>
+      </g>
+      <g transform="translate(620,110)">
+        <rect x="0" y="0" width="520" height="520" class="panel"/>
+        <text x="20" y="34" class="tag">Baixa amplitude (litoral)</text>
+        <g transform="translate(20,60)">
+          <line x1="0" y1="420" x2="460" y2="420" class="axis"/>
+          ${(() => {
+            const t = [ 24,25,25,26,26,25,24,24,25,25,25,24 ]; // quase plano
+            const pts = t.map((v,i)=>`${10+i*38},${420 - (v-10)*8}`);
+            return `<polyline class="temp" points="${pts.join(' ')}"/>`;
+          })()}
+        </g>
+      </g>
+    </svg>` ,
+    caption: 'Linhas com “loopings” altos = grande amplitude; linhas quase retas = baixa amplitude.'
+  },
+  {
+    // P3 — Mudanças climáticas e climogramas
+    question: '— Como as mudanças climáticas podem transformar os climogramas das próximas décadas?',
+    support: 'Imagine que o climograma é a timeline de um jogo online. Antes, as fases eram equilibradas: alguns meses de chuva, outros de calor. Mas, com os “buffs” das mudanças climáticas, algumas barras azuis ficam gigantes (chuvas extremas), enquanto outras somem (secas longas). A linha vermelha, que deveria subir e descer suavemente, agora fica mais alta em várias partes (verões mais quentes). Esse novo “patch climático” ainda está em teste — e nós somos os jogadores que vão sentir as consequências.',
+    inlineSVG: `
+    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" aria-label="Climograma — antes e depois">
+      <style>
+        .t{font:700 26px Inter,Arial;fill:#0f172a}
+        .s{font:400 14px Inter,Arial;fill:#334155}
+        .panel{fill:#f8fafc;stroke:#e2e8f0;rx:18}
+        .bar{fill:#60a5fa}
+        .bar2{fill:#1d4ed8}
+        .temp{fill:none;stroke:#ef4444;stroke-width:4}
+        .temp2{fill:none;stroke:#b91c1c;stroke-width:4;stroke-dasharray:6 6}
+        .tag{font:600 16px Inter,Arial;fill:#0f172a}
+      </style>
+      <rect width="1200" height="700" fill="#fff"/>
+      <text x="40" y="54" class="t">Antes × Depois — Sinais de Mudança</text>
+      <text x="40" y="78" class="s">Mais extremos de chuva e temperaturas médias mais altas alteram a “assinatura” do climograma.</text>
+      <g transform="translate(60,110)">
+        <rect x="0" y="0" width="520" height="520" class="panel"/>
+        <text x="20" y="34" class="tag">Antes</text>
+        <g transform="translate(40,60)">
+          ${(() => {
+            const meses = 12; let out='';
+            const chuva=[60,70,80,90,110,130,140,120,100,80,70,60];
+            for(let i=0;i<meses;i++){ const h=chuva[i]*1.5/1; const x=i*36; const y=420-h; out+=`<rect class='bar' x='${x}' y='${y}' width='22' height='${h}' rx='4'/>`; }
+            return out;
+          })()}
+          ${(() => {
+            const t=[22,22,23,24,25,26,27,27,26,25,24,23];
+            const pts=t.map((v,i)=>`${11+i*36},${420-(v-15)*18}`);
+            return `<polyline class='temp' points='${pts.join(' ')}'/>`;
+          })()}
+        </g>
+      </g>
+      <g transform="translate(620,110)">
+        <rect x="0" y="0" width="520" height="520" class="panel"/>
+        <text x="20" y="34" class="tag">Depois</text>
+        <g transform="translate(40,60)">
+          ${(() => {
+            const meses = 12; let out='';
+            const chuva=[40,60,120,80,90,220,260,60,40,150,80,50]; // mais extremos
+            for(let i=0;i<meses;i++){ const h=chuva[i]*1.5/1; const x=i*36; const y=420-h; out+=`<rect class='bar2' x='${x}' y='${y}' width='22' height='${h}' rx='4'/>`; }
+            return out;
+          })()}
+          ${(() => {
+            const t=[24,24,25,27,28,30,31,31,30,28,26,25]; // aquecimento
+            const pts=t.map((v,i)=>`${11+i*36},${420-(v-15)*18}`);
+            return `<polyline class='temp2' points='${pts.join(' ')}'/>`;
+          })()}
+        </g>
+      </g>
+    </svg>` ,
+    caption: 'Depois: picos/sumiços de chuva e linha de temperatura mais alta e irregular.'
+  }
+];
+
+/* ========= AVISOS ========= */
+const notices = [
+  'Atenção! Últimos segundos para fechar sua ideia!',
+  'Reta final: conclua a resposta agora!',
+  'Quem ainda está escrevendo, acelera!',
+  'Quase lá — finalize com clareza!',
+  'Tempo curto! Priorize o essencial!',
+  'Fechando a rodada… capriche no final!',
+  'Síntese final: mande ver!',
+  'Organize em 1-2 frases e conclua!',
+  'Olho no relógio! Últimas linhas!',
+  'Encaminhe sua conclusão agora!'
+];
+
+/* ========= ELEMENTOS ========= */
+const start = document.getElementById('start');
+const startVoice = document.getElementById('startVoice');
+const testVoiceBtn = document.getElementById('testVoice');
+const startBtn = document.getElementById('startBtn');
+
+const game  = document.getElementById('game');
+const title = document.getElementById('title');
+const voiceLabel = document.getElementById('voiceLabel');
+const timerBox = document.getElementById('timer');
+const bar = document.getElementById('bar');
+
+const ask = document.getElementById('ask');
+const qText = document.getElementById('question-text');
+const qImg = document.getElementById('qImg');
+const qCap = document.getElementById('qCap');
+
+const support = document.getElementById('support');
+const sText = document.getElementById('support-text');
+
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const pauseBtn = document.getElementById('pause');
+
+const speakQ = document.getElementById('speakQ');
+const speakS = document.getElementById('speakS');
+
+const qFont = document.getElementById('qFont');
+const sFont = document.getElementById('sFont');
+const toast = document.getElementById('toast');
+
+/* ========= ESTADO ========= */
+let idx = 0;
+let questionPhase = true;
+let paused = false;
+let interval = null;
+let left = 0;
+
+const QUESTION_TIME = 120; // 2 min
+const SUPPORT_TIME  = 300; // 5 min
+
+/* ========= TTS ========= */
+let voices=[]; let chosenVoiceName=null;
+function pickPT(list){
+  const pt = list.filter(v=> (v.lang||'').toLowerCase().startsWith('pt'));
+  return pt.length? pt : list;
+}
+function loadVoicesIntoStart(){
+  voices = speechSynthesis.getVoices();
+  startVoice.innerHTML='';
+  const list = pickPT(voices);
+  list.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; startVoice.appendChild(o); });
+  const pick = voices.find(v=> (v.lang||'').toLowerCase()==='pt-br') ||
+               voices.find(v=> (v.lang||'').toLowerCase().startsWith('pt')) || list[0];
+  if(pick) startVoice.value = pick.name;
+}
+if('speechSynthesis' in window){
+  speechSynthesis.onvoiceschanged = loadVoicesIntoStart;
+  setTimeout(loadVoicesIntoStart,300);
+}
+function speak(txt){
+  if(!('speechSynthesis' in window)) return;
+  const u=new SpeechSynthesisUtterance(txt); u.lang='pt-BR';
+  const v=voices.find(v=>v.name===chosenVoiceName) || voices.find(v=> (v.lang||'').toLowerCase().startsWith('pt')) || voices[0];
+  if(v) u.voice=v; speechSynthesis.speak(u);
+}
+
+/* ========= HELPERS ========= */
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+function showToast(msg){
+  toast.textContent = msg; toast.style.display='block';
+  clearTimeout(showToast._t); toast._t = setTimeout(()=> toast.style.display='none', 6000);
+}
+function siren(sec=5){
+  try{
+    if(siren._run) return; siren._run=true;
+    const AC = window.AudioContext||window.webkitAudioContext; const ctx=new AC();
+    const osc=ctx.createOscillator(), g=ctx.createGain(); g.gain.value=0.06;
+    osc.type='sine'; osc.frequency.value=600; osc.connect(g); g.connect(ctx.destination); osc.start();
+    let up=true; const it=setInterval(()=>{ osc.frequency.setTargetAtTime(up?1200:600, ctx.currentTime, .05); up=!up; },300);
+    setTimeout(()=>{ clearInterval(it); osc.stop(); g.disconnect(); osc.disconnect(); ctx.close(); siren._run=false; }, sec*1000);
+  }catch(e){}
+}
+function updateTimer(){
+  const m = Math.floor(left/60), s = left%60;
+  timerBox.textContent = (m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
+  const total = questionPhase?QUESTION_TIME:SUPPORT_TIME;
+  bar.style.width = Math.max(0,(left/total)*100)+'%';
+  if(questionPhase && left===30){ const msg=rand(notices); showToast(msg); speak(msg); siren(5); }
+  if(!questionPhase && left===45){ const msg=rand(notices); showToast(msg); speak(msg); siren(5); }
+}
+function runTimer(dur){
+  clearInterval(interval); left = dur; updateTimer();
+  interval = setInterval(()=>{ if(!paused){ left--; updateTimer(); if(left<0){ clearInterval(interval); advance(); } } },1000);
+}
+function buildCandidates(n){ return ['p'+n+'.png','p'+n+'.svg','img/p'+n+'.png','img/p'+n+'.svg']; }
+function setMedia(act){
+  qImg.innerHTML=''; qCap.textContent = act.caption||'';
+  const n = idx+1; const cand = buildCandidates(n);
+  function tryNext(){
+    const src = cand.shift(); if(!src){ qImg.innerHTML = act.inlineSVG || '<div class="caption">Coloque p'+n+'.png|svg na mesma pasta.</div>'; return; }
+    const img = new Image(); img.alt = act.caption||'Ilustração'; img.onload=()=>{ qImg.innerHTML=''; qImg.appendChild(img); };
+    img.onerror=tryNext; img.src = src;
+  } tryNext();
+}
+
+/* ========= FLUXO ========= */
+function showQuestion(){
+  questionPhase = true;
+  const act = activities[idx];
+  title.textContent = 'Pergunta '+(idx+1)+' de '+activities.length;
+  qText.textContent = act.question;
+  setMedia(act);
+  support.style.display='none'; ask.style.display='';
+  runTimer(QUESTION_TIME);
+  applyQFont();
+}
+function showSupport(){
+  questionPhase = false;
+  const act = activities[idx];
+  title.textContent = 'Situação-Problema '+(idx+1)+' de '+activities.length;
+  sText.textContent = act.support;
+  ask.style.display='none'; support.style.display='';
+  runTimer(SUPPORT_TIME);
+  applySFont();
+}
+function advance(){
+  speechSynthesis.cancel();
+  if(questionPhase) showSupport();
+  else { idx++; if(idx<activities.length) showQuestion(); else game.innerHTML = '<h2 class="center" style="margin:40px 0;font-size:32px">Fim da Atividade!</h2>'; }
+}
+function back(){
+  speechSynthesis.cancel();
+  if(!questionPhase) showQuestion();
+  else if(idx>0){ idx--; showSupport(); }
+}
+function togglePause(){
+  paused = !paused; pauseBtn.textContent = paused? 'Retomar' : 'Pausar';
+  if(speechSynthesis.speaking){ paused? speechSynthesis.pause(): speechSynthesis.resume(); }
+}
+function applyQFont(){ qText.style.fontSize = (parseInt(qFont.value,10)||24)+'px'; }
+function applySFont(){ sText.style.fontSize = (parseInt(sFont.value,10)||20)+'px'; }
+
+/* ========= EVENTOS ========= */
+startBtn.onclick = ()=>{
+  // desbloqueia TTS em navegadores com autoplay bloqueado
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  chosenVoiceName = startVoice.value || null; voiceLabel.textContent = 'Voz: '+(chosenVoiceName||'padrão');
+  start.style.display='none'; game.style.display='';
+  showQuestion();
+};
+
+testVoiceBtn.onclick = ()=>{
+  chosenVoiceName = startVoice.value || null;
+  speak('Teste de voz selecionada. Esta será utilizada durante toda a atividade.');
+};
+
+next.onclick = advance; prev.onclick = back; pauseBtn.onclick = togglePause;
+speakQ.onclick = ()=> speak(qText.textContent);
+speakS.onclick = ()=> speak(sText.textContent);
+qFont.oninput = applyQFont; sFont.oninput = applySFont;
+
+// Carrega vozes na capa
+loadVoicesIntoStart();
+</script>
+</body>
+</html>
